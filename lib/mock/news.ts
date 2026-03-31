@@ -1,0 +1,86 @@
+import { NewsItem } from '@/lib/types/news';
+
+export const mockNews: NewsItem[] = [
+  // General news
+  {
+    id: 'g1',
+    title: '日銀、追加利上げを検討　物価目標達成に向け政策正常化を加速',
+    source: '日本経済新聞',
+    url: 'https://www.nikkei.com',
+    publishedAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
+    category: 'general',
+  },
+  {
+    id: 'g2',
+    title: '政府、少子化対策に3兆円規模の追加投資　育児支援を抜本強化',
+    source: 'NHKニュース',
+    url: 'https://www.nhk.or.jp',
+    publishedAt: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
+    category: 'general',
+  },
+  {
+    id: 'g3',
+    title: '東京都知事、2025年万博後の経済対策を発表　観光業活性化へ',
+    source: '朝日新聞',
+    url: 'https://www.asahi.com',
+    publishedAt: new Date(Date.now() - 1000 * 60 * 150).toISOString(),
+    category: 'general',
+  },
+  {
+    id: 'g4',
+    title: '米中貿易摩擦が再燃　半導体輸出規制で両国間の緊張が高まる',
+    source: 'ロイター',
+    url: 'https://jp.reuters.com',
+    publishedAt: new Date(Date.now() - 1000 * 60 * 210).toISOString(),
+    category: 'general',
+  },
+  {
+    id: 'g5',
+    title: '桜の開花予想、今年は平年より1週間早め　気温上昇が影響',
+    source: '気象庁',
+    url: 'https://www.jma.go.jp',
+    publishedAt: new Date(Date.now() - 1000 * 60 * 300).toISOString(),
+    category: 'general',
+  },
+  // Tech news
+  {
+    id: 't1',
+    title: 'OpenAI、GPT-5を正式発表　推論能力が飛躍的に向上しコーディング精度が95%超',
+    source: 'TechCrunch Japan',
+    url: 'https://jp.techcrunch.com',
+    publishedAt: new Date(Date.now() - 1000 * 60 * 20).toISOString(),
+    category: 'tech',
+  },
+  {
+    id: 't2',
+    title: 'Next.js 15リリース　Turbopackがデフォルト採用、ビルド速度が3倍に',
+    source: 'Vercel Blog',
+    url: 'https://vercel.com/blog',
+    publishedAt: new Date(Date.now() - 1000 * 60 * 80).toISOString(),
+    category: 'tech',
+  },
+  {
+    id: 't3',
+    title: 'AppleがM4 Ultraチップを発表　AI処理性能が前世代比2倍に向上',
+    source: 'Macworld Japan',
+    url: 'https://www.macworld.com',
+    publishedAt: new Date(Date.now() - 1000 * 60 * 140).toISOString(),
+    category: 'tech',
+  },
+  {
+    id: 't4',
+    title: 'Rust言語がLinuxカーネルで本格採用　安全性と性能向上に期待',
+    source: 'Gihyo.jp',
+    url: 'https://gihyo.jp',
+    publishedAt: new Date(Date.now() - 1000 * 60 * 220).toISOString(),
+    category: 'tech',
+  },
+  {
+    id: 't5',
+    title: 'Google DeepMind、新しいAlphaFold3を公開　タンパク質構造予測が更に高精度に',
+    source: 'ITmedia',
+    url: 'https://www.itmedia.co.jp',
+    publishedAt: new Date(Date.now() - 1000 * 60 * 280).toISOString(),
+    category: 'tech',
+  },
+];
