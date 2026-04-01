@@ -1,109 +1,83 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { Card } from '@/components/ui/Card';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { MemoList } from './MemoList';
+import { MemoEditor } from './MemoEditor';
 
-const MEMO_KEY = 'dashboard-memo';
+export interface Memo {
+  id: string;
+  content: string;
+  updatedAt: string;
+}
+
+export const MEMOS_KEY = 'dashboard-memos';
 
 export function MemoWidget() {
-  const [savedMemo, setSavedMemo] = useLocalStorage<string>(MEMO_KEY, '');
-  const [localText, setLocalText] = useState(savedMemo);
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isFirstRender = useRef(true);
+  const [memos, setMemos] = useLocalStorage<Memo[]>(MEMOS_KEY, []);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
-  // Sync from storage on hydration
-  useEffect(() => {
-    setLocalText(savedMemo);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const editingMemo = editingId != null
+    ? (memos.find((m) => m.id === editingId) ?? null)
+    : null;
+
+  const handleNew = useCallback(() => {
+    const newMemo: Memo = {
+      id: `memo-${Date.now()}`,
+      content: '',
+      updatedAt: new Date().toISOString(),
+    };
+    setMemos((prev) => [newMemo, ...prev]);
+    setEditingId(newMemo.id);
+  }, [setMemos]);
+
+  const handleSelect = useCallback((id: string) => {
+    setEditingId(id);
   }, []);
 
-  const handleChange = useCallback(
-    (value: string) => {
-      setLocalText(value);
-      setSaveStatus('saving');
-
-      if (saveTimerRef.current) {
-        clearTimeout(saveTimerRef.current);
-      }
-
-      saveTimerRef.current = setTimeout(() => {
-        setSavedMemo(value);
-        setSaveStatus('saved');
-        saveTimerRef.current = setTimeout(() => {
-          setSaveStatus('idle');
-        }, 2000);
-      }, 800);
+  const handleSave = useCallback(
+    (id: string, content: string) => {
+      setMemos((prev) =>
+        prev.map((m) =>
+          m.id === id ? { ...m, content, updatedAt: new Date().toISOString() } : m
+        )
+      );
     },
-    [setSavedMemo]
+    [setMemos]
   );
 
-  useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-    setLocalText(savedMemo);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [savedMemo]);
+  const handleDelete = useCallback(
+    (id: string) => {
+      setMemos((prev) => prev.filter((m) => m.id !== id));
+      setEditingId(null);
+    },
+    [setMemos]
+  );
 
-  useEffect(() => {
-    return () => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    };
+  const handleBack = useCallback(() => {
+    setEditingId(null);
   }, []);
 
   return (
     <Card
       title="メモ"
       headerAction={
-        <span
-          className={`
-            text-xs font-medium transition-opacity duration-300
-            ${saveStatus === 'saved'
-              ? 'text-green-500 dark:text-green-400 opacity-100'
-              : saveStatus === 'saving'
-              ? 'text-slate-400 dark:text-slate-500 opacity-100'
-              : 'opacity-0'
-            }
-          `}
-        >
-          {saveStatus === 'saved' ? '保存済み ✓' : '保存中...'}
-        </span>
+        !editingMemo && memos.length > 0 ? (
+          <span className="text-xs text-slate-400 dark:text-slate-500">{memos.length}件</span>
+        ) : undefined
       }
     >
-      <textarea
-        value={localText}
-        onChange={(e) => handleChange(e.target.value)}
-        placeholder="ここにメモを書いてください..."
-        rows={8}
-        className="
-          w-full resize-none
-          bg-transparent
-          text-sm leading-relaxed
-          text-slate-800 dark:text-slate-100
-          placeholder-slate-400 dark:placeholder-slate-500
-          focus:outline-none
-          font-mono
-        "
-        aria-label="メモ"
-      />
-      <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-700/50">
-        <span className="text-[11px] text-slate-300 dark:text-slate-600">
-          {localText.length} 文字
-        </span>
-        <button
-          onClick={() => {
-            if (window.confirm('メモをクリアしますか？')) {
-              handleChange('');
-            }
-          }}
-          className="text-[11px] text-slate-400 dark:text-slate-500 hover:text-red-400 dark:hover:text-red-400 transition-colors min-h-[44px] px-2"
-        >
-          クリア
-        </button>
-      </div>
+      {editingMemo ? (
+        <MemoEditor
+          memo={editingMemo}
+          onSave={handleSave}
+          onDelete={handleDelete}
+          onBack={handleBack}
+        />
+      ) : (
+        <MemoList memos={memos} onSelect={handleSelect} onNew={handleNew} />
+      )}
     </Card>
   );
 }

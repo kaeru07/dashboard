@@ -30,7 +30,7 @@ export default function Home() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
       <Header isDark={isDark} onToggleDark={toggleDarkMode} />
 
-      <main className="max-w-2xl mx-auto px-4 pt-4 pb-28 space-y-4">
+      <main className="max-w-2xl mx-auto px-4 pt-4 pb-28 space-y-3">
         {enabledWidgets.map((widget) => {
           const component = widgetComponents[widget.id];
           if (!component) return null;
