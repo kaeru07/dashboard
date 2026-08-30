@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Card } from '@/components/ui/Card';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { MemoList } from './MemoList';
@@ -17,6 +17,18 @@ export const MEMOS_KEY = 'dashboard-memos';
 export function MemoWidget() {
   const [memos, setMemos] = useLocalStorage<Memo[]>(MEMOS_KEY, []);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const { id } = (e as CustomEvent<{ id: string }>).detail;
+      setEditingId(null);
+      setHighlightedId(id);
+      setTimeout(() => setHighlightedId(null), 2500);
+    };
+    window.addEventListener('memo-quick-added', handler);
+    return () => window.removeEventListener('memo-quick-added', handler);
+  }, []);
 
   const editingMemo = editingId != null
     ? (memos.find((m) => m.id === editingId) ?? null)
@@ -76,7 +88,7 @@ export function MemoWidget() {
           onBack={handleBack}
         />
       ) : (
-        <MemoList memos={memos} onSelect={handleSelect} onNew={handleNew} />
+        <MemoList memos={memos} onSelect={handleSelect} onNew={handleNew} onDelete={handleDelete} highlightedId={highlightedId} />
       )}
     </Card>
   );

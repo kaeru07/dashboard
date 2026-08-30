@@ -35,6 +35,15 @@ export function useTasks() {
     [setTasks]
   );
 
+  const updateTask = useCallback(
+    (id: string, patch: Partial<Omit<Task, 'id'>>) => {
+      setTasks((prev) =>
+        prev.map((task) => (task.id === id ? { ...task, ...patch } : task))
+      );
+    },
+    [setTasks]
+  );
+
   const deleteTask = useCallback(
     (id: string) => {
       setTasks((prev) => prev.filter((task) => task.id !== id));
@@ -45,5 +54,5 @@ export function useTasks() {
   const completedCount = tasks.filter((t) => t.completed).length;
   const totalCount = tasks.length;
 
-  return { tasks, toggleTask, addTask, deleteTask, completedCount, totalCount };
+  return { tasks, toggleTask, addTask, updateTask, deleteTask, completedCount, totalCount };
 }

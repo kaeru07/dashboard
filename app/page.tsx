@@ -8,12 +8,14 @@ import { NewsWidget } from '@/components/widgets/NewsWidget';
 import { StockWidget } from '@/components/widgets/StockWidget';
 import { TaskWidget } from '@/components/widgets/TaskWidget';
 import { MemoWidget } from '@/components/widgets/MemoWidget';
+import { GanttWidget } from '@/components/widgets/GanttWidget';
 import { QuickMemoButton } from '@/components/widgets/QuickMemoButton';
 import { defaultWidgetConfig } from '@/config/widgets';
 
 const widgetComponents: Record<string, React.ReactNode> = {
   schedule: <ScheduleWidget />,
   tasks: <TaskWidget />,
+  gantt: <GanttWidget />,
   news: <NewsWidget />,
   stocks: <StockWidget />,
   memo: <MemoWidget />,

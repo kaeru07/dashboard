@@ -7,8 +7,17 @@ export interface XPost {
   publishedAt: string;  // ISO 8601
 }
 
+export type XFeedErrorCode =
+  | 'NETWORK_ERROR'
+  | 'ALL_FEEDS_FAILED'
+  | 'HTTP_ERROR'
+  | 'UNKNOWN_ERROR';
+
 export interface XFeedResult {
   posts: XPost[];
   ok: boolean;
-  error?: string;
+  /** エラーコード（失敗時のみ） */
+  error?: XFeedErrorCode | string;
+  /** 一部のフィードのみ取得できた場合 true */
+  partial?: boolean;
 }

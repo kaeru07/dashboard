@@ -34,3 +34,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 誤って置かれた別リポジトリの clone（kaeru07/ny01）。ここでは追跡しない
+ny01/

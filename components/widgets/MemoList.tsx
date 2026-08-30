@@ -7,9 +7,11 @@ interface Props {
   memos: Memo[];
   onSelect: (id: string) => void;
   onNew: () => void;
+  onDelete: (id: string) => void;
+  highlightedId?: string | null;
 }
 
-export function MemoList({ memos, onSelect, onNew }: Props) {
+export function MemoList({ memos, onSelect, onNew, onDelete, highlightedId }: Props) {
   if (memos.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 py-6">
@@ -52,7 +54,7 @@ export function MemoList({ memos, onSelect, onNew }: Props) {
       </div>
       <div className="flex flex-col gap-1 max-h-72 overflow-y-auto -mx-1 px-1">
         {memos.map((memo) => (
-          <MemoListItem key={memo.id} memo={memo} onSelect={onSelect} />
+          <MemoListItem key={memo.id} memo={memo} onSelect={onSelect} onDelete={onDelete} isHighlighted={memo.id === highlightedId} />
         ))}
       </div>
     </div>

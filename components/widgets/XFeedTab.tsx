@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { fetchXFeed } from '@/lib/fetchXFeed';
+import { useState, useEffect, useCallback } from 'react';
+import { fetchXFeed, invalidateXFeedCache } from '@/lib/fetchXFeed';
 import { XPost } from '@/lib/types/xpost';
+import { mockXPosts } from '@/lib/mock/xposts';
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -15,6 +16,14 @@ function timeAgo(dateStr: string): string {
 
 function translateUrl(postUrl: string): string {
   return `https://translate.google.com/translate?sl=en&tl=ja&u=${encodeURIComponent(postUrl)}`;
+}
+
+// エラーコードをユーザー向けメッセージに変換
+function toUserMessage(error: string): string {
+  if (error === 'NETWORK_ERROR') return 'ネットワークに接続できませんでした';
+  if (error === 'HTTP_ERROR') return 'サーバーに接続できませんでした';
+  if (error === 'ALL_FEEDS_FAILED') return 'リアルタイム情報を取得できません';
+  return '現在取得できません';
 }
 
 // ── Post card ──────────────────────────────────────────────────────────────────
@@ -117,27 +126,19 @@ function LoadingState() {
   );
 }
 
-function ErrorState({ message }: { message: string }) {
+function FallbackBanner({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-2 py-8 text-center">
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="32"
-        height="32"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="text-slate-300 dark:text-slate-600"
-        aria-hidden="true"
+    <div className="flex items-center justify-between px-3 py-2 mb-1 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800/30">
+      <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-tight">
+        {message}。サンプルを表示中
+      </p>
+      <button
+        onClick={onRetry}
+        className="shrink-0 ml-2 text-[11px] font-medium text-amber-700 dark:text-amber-300 hover:underline min-h-[32px] px-1"
+        aria-label="再読み込み"
       >
-        <circle cx="12" cy="12" r="10" />
-        <line x1="12" y1="8" x2="12" y2="12" />
-        <line x1="12" y1="16" x2="12.01" y2="16" />
-      </svg>
-      <p className="text-sm text-slate-400 dark:text-slate-500">{message}</p>
+        再試行
+      </button>
     </div>
   );
 }
@@ -147,14 +148,38 @@ function ErrorState({ message }: { message: string }) {
 export function XFeedTab() {
   const [posts, setPosts] = useState<XPost[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [fallbackMessage, setFallbackMessage] = useState<string | null>(null);
+
+  const load = useCallback(async (forceRefresh = false) => {
+    setLoading(true);
+    setFallbackMessage(null);
+
+    if (forceRefresh) {
+      invalidateXFeedCache();
+    }
+
+    const result = await fetchXFeed();
+
+    if (!result.ok || result.posts.length === 0) {
+      // 取得失敗 → モックにフォールバック
+      const msg = toUserMessage(result.error ?? 'UNKNOWN_ERROR');
+      setFallbackMessage(msg);
+      setPosts(mockXPosts);
+    } else {
+      setPosts(result.posts);
+    }
+
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     fetchXFeed().then((result) => {
       if (cancelled) return;
-      if (!result.ok) {
-        setError(result.error ?? '現在取得できません');
+      if (!result.ok || result.posts.length === 0) {
+        const msg = toUserMessage(result.error ?? 'UNKNOWN_ERROR');
+        setFallbackMessage(msg);
+        setPosts(mockXPosts);
       } else {
         setPosts(result.posts);
       }
@@ -164,11 +189,17 @@ export function XFeedTab() {
   }, []);
 
   if (loading) return <LoadingState />;
-  if (error) return <ErrorState message={error} />;
-  if (posts.length === 0) return <ErrorState message="投稿を取得できませんでした" />;
 
   return (
     <div className="space-y-0 -mx-1">
+      {fallbackMessage && (
+        <div className="mx-1 mb-1">
+          <FallbackBanner
+            message={fallbackMessage}
+            onRetry={() => load(true)}
+          />
+        </div>
+      )}
       {posts.map((post) => (
         <XPostCard key={post.id} post={post} />
       ))}

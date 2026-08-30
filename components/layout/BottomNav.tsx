@@ -20,6 +20,28 @@ const navItems: NavItem[] = [
     ),
   },
   {
+    id: 'tasks',
+    label: 'タスク',
+    icon: (
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M9 11l3 3L22 4" />
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+      </svg>
+    ),
+  },
+  {
+    id: 'gantt',
+    label: 'ガント',
+    icon: (
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+        <line x1="3" y1="9" x2="21" y2="9" />
+        <line x1="7" y1="13" x2="14" y2="13" />
+        <line x1="9" y1="17" x2="17" y2="17" />
+      </svg>
+    ),
+  },
+  {
     id: 'news',
     label: 'ニュース',
     icon: (
@@ -28,26 +50,6 @@ const navItems: NavItem[] = [
         <path d="M18 14h-8" />
         <path d="M15 18h-5" />
         <path d="M10 6h8v4h-8V6Z" />
-      </svg>
-    ),
-  },
-  {
-    id: 'stocks',
-    label: '株価',
-    icon: (
-      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
-        <polyline points="16 7 22 7 22 13" />
-      </svg>
-    ),
-  },
-  {
-    id: 'tasks',
-    label: 'タスク',
-    icon: (
-      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M9 11l3 3L22 4" />
-        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
       </svg>
     ),
   },
@@ -67,18 +69,15 @@ export function BottomNav() {
   const [activeId, setActiveId] = useState('schedule');
 
   useEffect(() => {
-    const handleScroll = () => {
-      const sections = navItems.map((item) => ({
-        id: item.id,
-        el: document.getElementById(item.id),
-      }));
+    const sectionIds = navItems.map((item) => item.id);
 
+    const handleScroll = () => {
       const scrollY = window.scrollY + 120;
 
-      for (let i = sections.length - 1; i >= 0; i--) {
-        const section = sections[i];
-        if (section.el && section.el.offsetTop <= scrollY) {
-          setActiveId(section.id);
+      for (let i = sectionIds.length - 1; i >= 0; i--) {
+        const el = document.getElementById(sectionIds[i]);
+        if (el && el.offsetTop <= scrollY) {
+          setActiveId(sectionIds[i]);
           break;
         }
       }
@@ -92,7 +91,7 @@ export function BottomNav() {
     setActiveId(id);
     const el = document.getElementById(id);
     if (el) {
-      const offset = 80; // header height
+      const offset = 80;
       const top = el.getBoundingClientRect().top + window.scrollY - offset;
       window.scrollTo({ top, behavior: 'smooth' });
     }
@@ -116,9 +115,7 @@ export function BottomNav() {
               className={`
                 flex flex-col items-center justify-center
                 min-w-[44px] min-h-[56px] py-2 px-3
-                gap-1 rounded-xl
-                transition-colors
-                focus:outline-none
+                gap-1 rounded-xl transition-colors focus:outline-none
                 ${isActive
                   ? 'text-blue-600 dark:text-blue-400'
                   : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'

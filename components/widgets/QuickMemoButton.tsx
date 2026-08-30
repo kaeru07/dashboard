@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useTasks } from '@/hooks/useTasks';
 import { useSchedule } from '@/hooks/useSchedule';
@@ -8,9 +8,84 @@ import { type Memo, MEMOS_KEY } from './MemoWidget';
 
 type ModalType = 'task' | 'memo' | 'schedule' | null;
 
+// ── Toast ──────────────────────────────────────────────────────────────────────
+
+interface ToastProps {
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  onDismiss: () => void;
+}
+
+function Toast({ message, actionLabel, onAction, onDismiss }: ToastProps) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-[72px] left-4 right-4 z-50 flex items-center justify-between gap-3 px-4 py-3 bg-slate-800 dark:bg-slate-700 text-white rounded-2xl shadow-xl animate-in"
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="shrink-0 text-green-400"
+          aria-hidden="true"
+        >
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        <span className="text-sm">{message}</span>
+      </div>
+      <div className="flex items-center gap-1 shrink-0">
+        {actionLabel && onAction && (
+          <button
+            onClick={onAction}
+            className="text-sm font-medium text-amber-300 hover:text-amber-200 transition-colors min-h-[36px] px-2 shrink-0"
+          >
+            {actionLabel}
+          </button>
+        )}
+        <button
+          onClick={onDismiss}
+          aria-label="閉じる"
+          className="flex items-center justify-center w-6 h-6 text-slate-400 hover:text-white transition-colors"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Main component ─────────────────────────────────────────────────────────────
+
 export function QuickMemoButton() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeModal, setActiveModal] = useState<ModalType>(null);
+
+  // Toast
+  const [toast, setToast] = useState<{ message: string; targetId: string } | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Memo
   const [memoText, setMemoText] = useState('');
@@ -42,6 +117,27 @@ export function QuickMemoButton() {
     setSchedLocation('');
   };
 
+  const showToast = (message: string, targetId: string) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({ message, targetId });
+    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
+  };
+
+  const dismissToast = () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast(null);
+  };
+
+  const scrollToSection = (id: string) => {
+    dismissToast();
+    const el = document.getElementById(id);
+    if (el) {
+      const offset = 80; // header height
+      const top = el.getBoundingClientRect().top + window.scrollY - offset;
+      window.scrollTo({ top, behavior: 'smooth' });
+    }
+  };
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -53,13 +149,19 @@ export function QuickMemoButton() {
     return () => window.removeEventListener('keydown', handler);
   }, [activeModal]);
 
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
   const handleSaveMemo = () => {
     if (!memoText.trim()) return;
-    setMemos((prev) => [
-      { id: `memo-${Date.now()}`, content: memoText.trim(), updatedAt: new Date().toISOString() },
-      ...prev,
-    ]);
+    const newMemo = { id: `memo-${Date.now()}`, content: memoText.trim(), updatedAt: new Date().toISOString() };
+    setMemos((prev) => [newMemo, ...prev]);
     closeModal();
+    showToast('メモウィジェットに保存しました', 'memo');
+    window.dispatchEvent(new CustomEvent('memo-quick-added', { detail: { id: newMemo.id } }));
   };
 
   const handleSaveTask = () => {
@@ -173,9 +275,22 @@ export function QuickMemoButton() {
         <div className="fixed inset-0 z-40" onClick={() => setIsMenuOpen(false)} />
       )}
 
+      {/* Toast */}
+      {toast && (
+        <Toast
+          message={toast.message}
+          actionLabel="メモ一覧で確認 →"
+          onAction={() => scrollToSection(toast.targetId)}
+          onDismiss={dismissToast}
+        />
+      )}
+
       {/* Memo Modal */}
       {activeModal === 'memo' && (
         <FABModal title="クイックメモ" onClose={closeModal}>
+          <p className="text-xs text-slate-400 dark:text-slate-500 -mt-1">
+            メモウィジェットに保存されます
+          </p>
           <textarea
             autoFocus
             value={memoText}
@@ -245,6 +360,8 @@ export function QuickMemoButton() {
     </>
   );
 }
+
+// ── Sub-components ─────────────────────────────────────────────────────────────
 
 function FABModal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (

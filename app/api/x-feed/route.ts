@@ -1,5 +1,10 @@
 import { XPost } from '@/lib/types/xpost';
 
+interface FeedResult {
+  posts: XPost[];
+  error?: string;
+}
+
 export const dynamic = 'force-dynamic';
 
 const ACCOUNTS = ['claudeai', 'AnthropicAI', 'claude_code', 'bcherny'] as const;
@@ -70,7 +75,7 @@ function toXUrl(raw: string): string {
 
 // ── Feed fetcher ───────────────────────────────────────────────────────────────
 
-async function fetchFeed(account: string): Promise<XPost[]> {
+async function fetchFeed(account: string): Promise<FeedResult> {
   const url = `https://twiiit.com/${account}/rss`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
@@ -85,13 +90,15 @@ async function fetchFeed(account: string): Promise<XPost[]> {
     });
     clearTimeout(timer);
 
-    if (!res.ok) return [];
+    if (!res.ok) return { posts: [], error: `HTTP_${res.status}` };
 
     const xml = await res.text();
-    return parseItems(xml, account).slice(0, MAX_POSTS_PER_FEED);
-  } catch {
+    const posts = parseItems(xml, account).slice(0, MAX_POSTS_PER_FEED);
+    return { posts };
+  } catch (err) {
     clearTimeout(timer);
-    return [];
+    const isTimeout = (err as Error).name === 'AbortError';
+    return { posts: [], error: isTimeout ? 'TIMEOUT' : (err as Error).message };
   }
 }
 
@@ -136,14 +143,34 @@ function parseItems(xml: string, account: string): XPost[] {
 // ── Route handler ──────────────────────────────────────────────────────────────
 
 export async function GET() {
-  const results = await Promise.allSettled(ACCOUNTS.map(fetchFeed));
+  const feedResults = await Promise.all(ACCOUNTS.map(fetchFeed));
 
-  const posts = results
-    .flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
+  const failedAccounts = feedResults
+    .map((r, i) => ({ account: ACCOUNTS[i], error: r.error }))
+    .filter((r) => r.error != null);
+
+  const posts = feedResults
+    .flatMap((r) => r.posts)
     .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
 
+  const allFailed = posts.length === 0 && failedAccounts.length > 0;
+  const partial = posts.length > 0 && failedAccounts.length > 0;
+
+  if (allFailed) {
+    console.error('[x-feed] All feeds failed:', failedAccounts);
+  } else if (partial) {
+    console.warn('[x-feed] Partial feed failure:', failedAccounts);
+  }
+
   return Response.json(
-    { posts },
+    {
+      posts,
+      meta: {
+        allFailed,
+        partial,
+        ...(process.env.NODE_ENV !== 'production' && { failedAccounts }),
+      },
+    },
     { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=60' } }
   );
 }
